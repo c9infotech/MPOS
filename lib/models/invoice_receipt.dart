@@ -7,6 +7,7 @@ class InvoiceReceiptItem {
     required this.price,
     required this.lineTotal,
     this.vatPercent = 0,
+    this.uom = '',
   });
 
   final String lineNum;
@@ -16,6 +17,7 @@ class InvoiceReceiptItem {
   final double price;
   final double lineTotal;
   final double vatPercent;
+  final String uom;
 
   factory InvoiceReceiptItem.fromJson(Map<String, dynamic> json) {
     return InvoiceReceiptItem(
@@ -31,6 +33,39 @@ class InvoiceReceiptItem {
       price: _toDouble(json['Price'] ?? json['price']),
       lineTotal: _toDouble(json['LineTotal'] ?? json['lineTotal']),
       vatPercent: _toDouble(json['VATPercent'] ?? json['vatPercent']),
+      uom: _firstNonEmpty([
+        json['unitMsr'],
+        json['UnitMsr'],
+        json['SalUnitMsr'],
+        json['salUnitMsr'],
+        json['UomCode'],
+        json['uomCode'],
+        json['UoM'],
+        json['uom'],
+        json['uomName'],
+        json['UomName'],
+        json['CartUOM'],
+        json['cartUom'],
+        json['itemUom'],
+        json['itemUOM'],
+        json['unitsOfMeasurment'],
+        json['UnitsOfMeasurment'],
+        json['MeasureUnit'],
+        json['InvntryUom'],
+      ]),
+    );
+  }
+
+  InvoiceReceiptItem copyWith({String? uom}) {
+    return InvoiceReceiptItem(
+      lineNum: lineNum,
+      itemCode: itemCode,
+      description: description,
+      quantity: quantity,
+      price: price,
+      lineTotal: lineTotal,
+      vatPercent: vatPercent,
+      uom: uom ?? this.uom,
     );
   }
 }
@@ -149,10 +184,42 @@ class InvoiceReceipt {
       items: items,
     );
   }
+
+  InvoiceReceipt copyWith({List<InvoiceReceiptItem>? items}) {
+    return InvoiceReceipt(
+      docType: docType,
+      docEntry: docEntry,
+      docNum: docNum,
+      cardCode: cardCode,
+      cardName: cardName,
+      docDate: docDate,
+      docTotal: docTotal,
+      vatSum: vatSum,
+      docCurrency: docCurrency,
+      items: items ?? this.items,
+      seriesName: seriesName,
+      numAtCard: numAtCard,
+      wbNo: wbNo,
+      agent: agent,
+      bookingName: bookingName,
+      tinNo: tinNo,
+      rooming: rooming,
+      waiter: waiter,
+      qrValue: qrValue,
+    );
+  }
 }
 
 double _toDouble(dynamic value) {
   if (value == null) return 0;
   if (value is num) return value.toDouble();
   return double.tryParse(value.toString().replaceAll(',', '')) ?? 0;
+}
+
+String _firstNonEmpty(List<dynamic> values) {
+  for (final value in values) {
+    final text = value?.toString().trim() ?? '';
+    if (text.isNotEmpty) return text;
+  }
+  return '';
 }

@@ -10,6 +10,7 @@ class DeliveryNoteItem {
     required this.baseEntry,
     required this.baseLine,
     required this.charged,
+    this.uom = '',
   });
 
   final String itemCode;
@@ -22,6 +23,7 @@ class DeliveryNoteItem {
   final dynamic baseEntry;
   final dynamic baseLine;
   final bool charged;
+  final String uom;
 
   factory DeliveryNoteItem.fromJson(Map<String, dynamic> json) {
     return DeliveryNoteItem(
@@ -35,6 +37,42 @@ class DeliveryNoteItem {
       baseEntry: json['baseEntry'],
       baseLine: json['baseLine'],
       charged: (json['u_Charged'] ?? '').toString().toUpperCase() == 'TRUE',
+      uom: _firstNonEmptyUom([
+        json['unitMsr'],
+        json['UnitMsr'],
+        json['SalUnitMsr'],
+        json['salUnitMsr'],
+        json['UomCode'],
+        json['uomCode'],
+        json['UoM'],
+        json['uom'],
+        json['uomName'],
+        json['UomName'],
+        json['CartUOM'],
+        json['cartUom'],
+        json['itemUom'],
+        json['itemUOM'],
+        json['unitsOfMeasurment'],
+        json['UnitsOfMeasurment'],
+        json['MeasureUnit'],
+        json['InvntryUom'],
+      ]),
+    );
+  }
+
+  DeliveryNoteItem copyWith({String? uom}) {
+    return DeliveryNoteItem(
+      itemCode: itemCode,
+      description: description,
+      quantity: quantity,
+      price: price,
+      vatPercent: vatPercent,
+      whsCode: whsCode,
+      baseType: baseType,
+      baseEntry: baseEntry,
+      baseLine: baseLine,
+      charged: charged,
+      uom: uom ?? this.uom,
     );
   }
 
@@ -227,4 +265,35 @@ class DeliveryNote {
   }
 
   double get grandTotal => lineTotal + taxTotal;
+
+  DeliveryNote copyWith({List<DeliveryNoteItem>? items}) {
+    return DeliveryNote(
+      docNum: docNum,
+      cardCode: cardCode,
+      cardName: cardName,
+      trackingNumber: trackingNumber,
+      rooming: rooming,
+      bookingName: bookingName,
+      docDate: docDate,
+      docDueDate: docDueDate,
+      docCurrency: docCurrency,
+      tinNo: tinNo,
+      salespersonCode: salespersonCode,
+      comments: comments,
+      items: items ?? this.items,
+      docDateRaw: docDateRaw,
+      agent: agent,
+      wbNo: wbNo,
+      waiter: waiter,
+      docType: docType,
+    );
+  }
+}
+
+String _firstNonEmptyUom(List<dynamic> values) {
+  for (final value in values) {
+    final text = value?.toString().trim() ?? '';
+    if (text.isNotEmpty) return text;
+  }
+  return '';
 }

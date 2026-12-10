@@ -146,9 +146,13 @@ class ReceiptBuilder {
           styles: const PosStyles(bold: true),
         ),
       );
-      final qtyPart = line.uom.isEmpty
-          ? money.format(line.qty)
-          : '${money.format(line.qty)} ${_safe(line.uom)}';
+      final qtyText = line.qty == line.qty.roundToDouble()
+          ? line.qty.toInt().toString()
+          : money.format(line.qty);
+      final uom = line.uom.trim();
+      final qtyPart = uom.isEmpty
+          ? qtyText
+          : '$qtyText(${_safe(uom)})';
       if (plainLayout) {
         bytes.addAll(
           generator.text(

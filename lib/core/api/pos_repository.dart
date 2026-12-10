@@ -362,9 +362,10 @@ class PosRepository {
       if (map == null) continue;
       notes.add(DeliveryNote.fromJson(map));
     }
-    if (wb.isEmpty) return notes;
+    final enriched = await _enrichDeliveryNoteUoms(notes);
+    if (wb.isEmpty) return enriched;
     final needle = wb.toLowerCase();
-    return notes
+    return enriched
         .where((n) => n.wbNo.toLowerCase().contains(needle))
         .toList(growable: false);
   }
@@ -389,9 +390,11 @@ class PosRepository {
         'UserCode': userCode,
       }),
       fetchCustomers(),
+      fetchProducts(),
     ]);
     final data = results[0] as Map<String, dynamic>;
     final bars = results[1] as List<Customer>;
+    final products = results[2] as List<Product>;
     if (bars.isEmpty) {
       throw ApiException('No bar customer is assigned to this user.');
     }
@@ -404,7 +407,7 @@ class PosRepository {
       if (map == null) continue;
       final invoice = InvoiceReceipt.fromJson(map);
       if (_invoiceBelongsToBars(invoice, bars)) {
-        invoices.add(invoice);
+        invoices.add(_enrichInvoiceReceiptUoms(invoice, products));
       }
     }
     return invoices;
@@ -425,6 +428,58 @@ class PosRepository {
 
   String _barKey(String value) {
     return value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  }
+
+  /// Invoice/delivery APIs often omit UOM — fill from PriceDetails when missing.
+  InvoiceReceipt _enrichInvoiceReceiptUoms(
+    InvoiceReceipt invoice,
+    List<Product> products,
+  ) {
+    final byCode = _productUomByCode(products);
+    final items = invoice.items.map((item) {
+      if (item.uom.trim().isNotEmpty) return item;
+      final uom = byCode[item.itemCode.trim().toUpperCase()] ?? '';
+      if (uom.isEmpty) return item;
+      return item.copyWith(uom: uom);
+    }).toList(growable: false);
+    return invoice.copyWith(items: items);
+  }
+
+  Future<List<DeliveryNote>> _enrichDeliveryNoteUoms(
+    List<DeliveryNote> notes,
+  ) async {
+    final needsLookup = notes.any(
+      (note) => note.items.any((item) => item.uom.trim().isEmpty),
+    );
+    if (!needsLookup) return notes;
+    final products = await fetchProducts();
+    final byCode = _productUomByCode(products);
+    return notes
+        .map((note) {
+          final items = note.items.map((item) {
+            if (item.uom.trim().isNotEmpty) return item;
+            final uom = byCode[item.itemCode.trim().toUpperCase()] ?? '';
+            if (uom.isEmpty) return item;
+            return item.copyWith(uom: uom);
+          }).toList(growable: false);
+          return note.copyWith(items: items);
+        })
+        .toList(growable: false);
+  }
+
+  Map<String, String> _productUomByCode(List<Product> products) {
+    final map = <String, String>{};
+    for (final product in products) {
+      final code = product.itemCode.trim().toUpperCase();
+      if (code.isEmpty) continue;
+      final uom = product.salUnitMsr.trim().isNotEmpty
+          ? product.salUnitMsr.trim()
+          : (product.uomName.trim().isNotEmpty
+              ? product.uomName.trim()
+              : product.itemUom.trim());
+      if (uom.isNotEmpty) map[code] = uom;
+    }
+    return map;
   }
 
   Future<List<PaymentMode>> fetchPaymentModes({

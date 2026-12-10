@@ -37,13 +37,21 @@ abstract final class ReceiptFactory {
       total: total,
       lines: lines
           .map(
-            (l) => ReceiptLine(
-              code: l.product.itemCode,
-              name: l.product.itemName,
-              qty: l.qty.toDouble(),
-              price: l.cartPrice,
-              uom: l.cartUom,
-            ),
+            (l) {
+              final cartUom = l.cartUom.trim();
+              final fallback = l.product.salUnitMsr.trim().isNotEmpty
+                  ? l.product.salUnitMsr.trim()
+                  : (l.product.uomName.trim().isNotEmpty
+                      ? l.product.uomName.trim()
+                      : l.product.itemUom.trim());
+              return ReceiptLine(
+                code: l.product.itemCode,
+                name: l.product.itemName,
+                qty: l.qty.toDouble(),
+                price: l.cartPrice,
+                uom: cartUom.isNotEmpty ? cartUom : fallback,
+              );
+            },
           )
           .toList(),
     );
@@ -64,6 +72,7 @@ abstract final class ReceiptFactory {
             name: item.description,
             qty: item.quantity,
             price: item.price,
+            uom: item.uom,
           ),
         );
       }
@@ -156,6 +165,7 @@ abstract final class ReceiptFactory {
             name: item.description,
             qty: item.quantity,
             price: item.price,
+            uom: item.uom,
           ),
         );
       }
@@ -239,6 +249,7 @@ abstract final class ReceiptFactory {
             name: item.description,
             qty: item.quantity,
             price: item.price,
+            uom: item.uom,
           ),
         )
         .toList(growable: false);
