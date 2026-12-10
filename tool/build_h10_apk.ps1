@@ -31,7 +31,7 @@ $version = Get-PubspecVersion
 Write-Host "MPOS version: $version"
 
 Write-Host "Building handheld universal release APK..."
-flutter build apk --release --flavor handheld
+flutter build apk --release --flavor handheld -Pforce-version-code-ignoring-abi=true
 if ($LASTEXITCODE -ne 0) { throw "flutter build apk (universal) failed" }
 
 $universalBuilt = Join-Path $root "build\app\outputs\flutter-apk\app-handheld-release.apk"
@@ -45,7 +45,7 @@ Copy-Item $universalBuilt $universalOut -Force
 Copy-Item $universalBuilt (Join-Path $dist "MPOS-H10-universal.apk") -Force
 
 Write-Host "Building handheld 32-bit (armeabi-v7a) APK..."
-flutter build apk --release --flavor handheld --split-per-abi --target-platform android-arm
+flutter build apk --release --flavor handheld --split-per-abi --target-platform android-arm -Pforce-version-code-ignoring-abi=true
 if ($LASTEXITCODE -ne 0) { throw "flutter build apk (32-bit) failed" }
 
 $bit32Built = Join-Path $root "build\app\outputs\flutter-apk\app-armeabi-v7a-handheld-release.apk"
